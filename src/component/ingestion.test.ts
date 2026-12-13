@@ -1,17 +1,12 @@
-import { anyApi } from "convex/server";
 import { convexTest } from "convex-test";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { INLINE_CONTENT_THRESHOLD_BYTES } from "../shared.js";
 import { api } from "./_generated/api.js";
 import schema from "./schema.js";
-import { modules } from "./setup.test.js";
+import { modules, targetsTest } from "./setup.test.js";
 // Load the test target module so its client-wrapper actions register.
 import "./targets.test.js";
-
-const targetsTest = (anyApi as never as Record<string, Record<string, never>>)[
-  "targets.test"
-];
 
 /** Minimal always-recorded fields for a root span. */
 function baseSpan(overrides: Record<string, unknown> = {}) {
@@ -245,10 +240,9 @@ describe("trace retention pruning", () => {
       baseSpan({ spanId: "old", startedAt: NOW - 40 * DAY }),
     );
 
-    const outcome = (await t.action(
-      targetsTest.clientPruneTraces as never,
-      { olderThanMs: 30 * DAY } as never,
-    )) as { deleted: number; hasMore: boolean };
+    const outcome = await t.action(targetsTest.clientPruneTraces, {
+      olderThanMs: 30 * DAY,
+    });
     expect(outcome).toEqual({ deleted: 1, hasMore: false });
     const rows = await t.run((ctx) => ctx.db.query("eval_traces").collect());
     expect(rows).toHaveLength(0);
