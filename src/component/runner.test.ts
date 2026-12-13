@@ -1,27 +1,19 @@
-import { anyApi } from "convex/server";
 import { convexTest } from "convex-test";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { api, internal } from "./_generated/api.js";
 import type { Id } from "./_generated/dataModel.js";
 import schema from "./schema.js";
-import { modules } from "./setup.test.js";
+import { modules, targetsTest } from "./setup.test.js";
 // Evaluate the targets module at collection time; convex-test's lazy
 // import then hits the module cache instead of re-running its `test()`
 // registration inside a running test.
 import "./targets.test.js";
 
-const targetsTest = (anyApi as never as Record<string, never>)[
-  "targets.test"
-] as unknown as {
-  respond: never;
-  makeHandle: never;
-};
-
 type TestConvexT = ReturnType<typeof convexTest>;
 
 async function makeHandle(t: TestConvexT, name: string): Promise<string> {
-  return (await t.action(targetsTest.makeHandle, { name } as never)) as string;
+  return await t.action(targetsTest.makeHandle, { name });
 }
 
 const exactMatchConfig = { scorers: [{ type: "exactMatch" as const }] };
@@ -755,10 +747,9 @@ describe("client layer (Evalbench methods)", () => {
       { input: "alpha", expectedOutput: "alpha" },
     ]);
 
-    const runId = (await t.action(
-      (targetsTest as Record<string, never>).clientStartRun,
-      { datasetId } as never,
-    )) as Id<"eval_runs">;
+    const runId = (await t.action(targetsTest.clientStartRun, {
+      datasetId,
+    })) as Id<"eval_runs">;
     await t.finishAllScheduledFunctions(vi.runAllTimers);
 
     // The stored config carries resolved handle strings, not refs.
@@ -780,10 +771,7 @@ describe("client layer (Evalbench methods)", () => {
 
     // The redriveRun client wrapper reaches the component (completed
     // run: nothing to do).
-    const outcome = await t.action(
-      (targetsTest as Record<string, never>).clientRedrive,
-      { runId } as never,
-    );
+    const outcome = await t.action(targetsTest.clientRedrive, { runId });
     expect(outcome).toEqual({ repended: 0, erroredOut: 0 });
   });
 });
